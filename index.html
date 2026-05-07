@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador local de facturas</title>
+  <style>
+    :root{
+      --brand:#1f2937;
+      --accent:#4b5563;
+      --soft:#f4f4f5;
+      --paper:#ffffff;
+      --ink:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --danger:#991b1b;
+      --ok:#166534;
+      --radius:14px;
+      --shadow:0 24px 70px rgba(17,24,39,.14);
+      --font:Arial, Helvetica, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(135deg,#f3f4f6,#fff);font-family:var(--font);color:var(--ink)}
+    .shell{min-height:100vh;display:grid;grid-template-columns:minmax(360px,500px) minmax(720px,1fr);gap:24px;padding:22px}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;align-self:start;position:sticky;top:18px;max-height:calc(100vh - 36px);display:flex;flex-direction:column}
+    .panel-head{padding:18px 20px;background:var(--brand);color:#fff}
+    .panel-head h1{font-size:17px;margin:0 0 4px;letter-spacing:.05em;text-transform:uppercase}.panel-head p{margin:0;font-size:12px;opacity:.75}
+    .panel-body{padding:18px;overflow:auto}.group{border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:14px;background:#fff}.group h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px;color:var(--accent)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .field{margin-bottom:10px}label{display:block;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:5px;letter-spacing:.04em}
+    input,textarea,select{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:10px 11px;background:#fff;color:var(--ink);font:500 13px/1.35 var(--font);outline:none}textarea{min-height:70px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(31,41,55,.1)}
+    .item{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fafafa;margin-bottom:10px}.item-top{display:grid;grid-template-columns:1fr 70px 95px 35px;gap:8px;align-items:end}.remove{border:0;border-radius:9px;background:#fee2e2;color:var(--danger);height:38px;cursor:pointer;font-weight:800}
+    button{min-height:42px;border:0;border-radius:11px;padding:10px 12px;cursor:pointer;font:800 12px/1 var(--font);letter-spacing:.04em;text-transform:uppercase}.primary{background:var(--brand);color:#fff}.secondary{background:var(--accent);color:#fff}.soft{background:#eef0f3;color:var(--ink)}.light{background:#fff;color:var(--ink);border:1px solid var(--line)}.danger{background:#fee2e2;color:var(--danger)}.full{width:100%}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 18px;border-top:1px solid var(--line);background:#fafafa}.status{font-size:12px;color:var(--ok);padding:0 18px 14px;min-height:26px}
+    .workspace{display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding-bottom:32px}.paper{width:210mm;min-height:297mm;background:var(--paper);box-shadow:var(--shadow);position:relative;overflow:hidden}.paper:before{content:"";position:absolute;top:0;left:0;width:100%;height:18mm;background:var(--brand)}.paper:after{content:"";position:absolute;right:-60mm;bottom:-55mm;width:160mm;height:160mm;border:30mm solid rgba(31,41,55,.045);border-radius:50%;pointer-events:none}.inner{position:relative;z-index:1;padding:24mm 18mm 16mm}
+    .top{display:grid;grid-template-columns:1.15fr .85fr;gap:20mm;align-items:start;margin-bottom:14mm}.brand-block{display:flex;align-items:center;gap:12px;margin-bottom:18mm;color:#fff}.logo-box{width:42px;height:42px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--brand);font-weight:900;overflow:hidden}.logo-box img{width:100%;height:100%;object-fit:contain}.brand-text{font-weight:800;letter-spacing:.05em;font-size:22px}.brand-tag{font-size:10px;margin-top:4px;opacity:.8}.invoice-title{margin-top:6mm}.invoice-title h1{font-size:44px;line-height:.96;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}.invoice-title p{margin:0;color:var(--muted);font-size:12px;line-height:1.55;max-width:360px}
+    .meta{margin-top:10mm;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.meta-row{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px}.meta-row:last-child{border-bottom:0}.meta-row span:first-child{text-transform:uppercase;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:800}.meta-row span:last-child{text-align:right;font-weight:700}
+    .parties{display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-bottom:10mm}.card{border:1px solid var(--line);border-radius:15px;padding:15px;background:#fff}.card h3{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 9px}.card strong{display:block;font-size:15px;margin-bottom:6px}.card p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;white-space:pre-line}
+    table{width:100%;border-collapse:collapse}.invoice-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}.invoice-table th{background:var(--soft);text-align:left;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:12px;color:var(--accent)}.invoice-table td{padding:13px 12px;border-top:1px solid var(--line);font-size:12px;vertical-align:top}.desc{width:54%}.num{text-align:right;white-space:nowrap}.service{display:block;font-weight:700;margin-bottom:4px}.detail{display:block;color:var(--muted);font-size:10px;line-height:1.45;white-space:pre-line}
+    .bottom{display:grid;grid-template-columns:1fr 76mm;gap:14mm;padding-top:10mm}.notes{color:var(--muted);font-size:11px;line-height:1.6}.notes h3{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin:0 0 7px}.notes p{white-space:pre-line;margin:0 0 10px}.totals{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}.total-row{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px}.total-row span:first-child{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}.final{background:var(--brand);color:#fff;border-bottom:0;padding:16px 14px}.final span:first-child{color:rgba(255,255,255,.72)}.final strong{font-size:21px}.foot{margin-top:13mm;padding-top:8mm;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.foot strong{color:var(--accent)}
+    @media(max-width:1180px){.shell{grid-template-columns:1fr;padding:14px}.panel{position:relative;top:auto;max-height:none}.workspace{justify-content:flex-start}}
+    @media print{body{background:#fff}.panel{display:none!important}.shell{display:block;padding:0}.workspace{display:block;padding:0;overflow:visible}.paper{width:210mm;min-height:297mm;box-shadow:none;margin:0}@page{size:A4;margin:0}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="panel">
+    <div class="panel-head"><h1>Generador de facturas</h1><p>Local, editable y válido para cualquier empresa.</p></div>
+    <div class="panel-body">
+      <section class="group">
+        <h2>Marca de la plantilla</h2>
+        <div class="grid-2">
+          <div class="field"><label>Nombre visible</label><input id="brandName" placeholder="Nombre de empresa"></div>
+          <div class="field"><label>Subtítulo</label><input id="brandTag" placeholder="Actividad / claim"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Color principal</label><input id="brandColor" type="color" value="#1f2937"></div>
+          <div class="field"><label>Color secundario</label><input id="accentColor" type="color" value="#4b5563"></div>
+        </div>
+        <div class="field"><label>Logo opcional</label><input id="logoUpload" type="file" accept="image/*"></div>
+        <button class="light full" id="saveBrand" type="button">Guardar marca en navegador</button>
+      </section>
+
+      <section class="group">
+        <h2>Factura</h2>
+        <div class="grid-3">
+          <div class="field"><label>Número</label><input id="invoiceNumber"></div>
+          <div class="field"><label>Fecha</label><input id="invoiceDate" type="date"></div>
+          <div class="field"><label>Vencimiento</label><input id="invoiceDue" type="date"></div>
+        </div>
+        <div class="field"><label>IVA %</label><input id="taxRate" type="number" min="0" step="0.01" value="21"></div>
+      </section>
+
+      <section class="group">
+        <h2>Emisor</h2>
+        <div class="field"><label>Nombre fiscal</label><input id="issuerName"></div>
+        <div class="grid-2"><div class="field"><label>NIF/CIF</label><input id="issuerTax"></div><div class="field"><label>Email</label><input id="issuerEmail"></div></div>
+        <div class="field"><label>Dirección / datos</label><textarea id="issuerAddress"></textarea></div>
+        <button class="light full" id="saveIssuer" type="button">Guardar emisor</button>
+      </section>
+
+      <section class="group">
+        <h2>Cliente</h2>
+        <div class="field"><label>Nombre / empresa</label><input id="clientName"></div>
+        <div class="grid-2"><div class="field"><label>NIF/CIF</label><input id="clientTax"></div><div class="field"><label>Email</label><input id="clientEmail"></div></div>
+        <div class="field"><label>Dirección / datos</label><textarea id="clientAddress"></textarea></div>
+      </section>
+
+      <section class="group">
+        <h2>Servicios</h2>
+        <div id="itemsEditor"></div>
+        <button class="soft full" id="addItem" type="button">Añadir línea</button>
+      </section>
+
+      <section class="group">
+        <h2>Pago y notas</h2>
+        <div class="field"><label>Datos de pago</label><textarea id="paymentInfo"></textarea></div>
+        <div class="field"><label>Observaciones</label><textarea id="notes"></textarea></div>
+      </section>
+
+      <section class="group">
+        <h2>Facturas guardadas</h2>
+        <div class="field"><label>Cargar factura</label><select id="savedInvoices"><option value="">Selecciona factura</option></select></div>
+        <button class="light full" id="loadInvoice" type="button">Cargar selección</button>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="primary" id="printBtn" type="button">PDF / imprimir</button>
+      <button class="secondary" id="saveInvoice" type="button">Guardar factura</button>
+      <button class="soft" id="newInvoice" type="button">Nueva</button>
+      <button class="danger" id="clearForm" type="button">Limpiar</button>
+    </div>
+    <div class="status" id="status"></div>
+  </aside>
+
+  <main class="workspace">
+    <article class="paper">
+      <div class="inner">
+        <header class="top">
+          <div>
+            <div class="brand-block">
+              <div class="logo-box" id="logoBox">LOGO</div>
+              <div><div class="brand-text" data-bind="brandName"></div><div class="brand-tag" data-bind="brandTag"></div></div>
+            </div>
+            <div class="invoice-title"><h1>Factura</h1><p>Plantilla local configurable para emitir facturas en PDF desde el navegador.</p></div>
+          </div>
+          <div class="meta">
+            <div class="meta-row"><span>Número</span><span data-bind="invoiceNumber"></span></div>
+            <div class="meta-row"><span>Fecha</span><span data-bind="invoiceDate"></span></div>
+            <div class="meta-row"><span>Vencimiento</span><span data-bind="invoiceDue"></span></div>
+            <div class="meta-row"><span>IVA</span><span data-bind="taxRateLabel"></span></div>
+          </div>
+        </header>
+
+        <section class="parties">
+          <div class="card"><h3>Emisor</h3><strong data-bind="issuerName"></strong><p><span data-bind="issuerTax"></span><br><span data-bind="issuerEmail"></span><br><span data-bind="issuerAddress"></span></p></div>
+          <div class="card"><h3>Facturar a</h3><strong data-bind="clientName"></strong><p><span data-bind="clientTax"></span><br><span data-bind="clientEmail"></span><br><span data-bind="clientAddress"></span></p></div>
+        </section>
+
+        <table class="invoice-table">
+          <thead><tr><th class="desc">Servicio</th><th class="num">Cantidad</th><th class="num">Importe</th><th class="num">Total</th></tr></thead>
+          <tbody id="itemsPreview"></tbody>
+        </table>
+
+        <section class="bottom">
+          <div class="notes"><h3>Pago</h3><p data-bind="paymentInfo"></p><h3>Observaciones</h3><p data-bind="notes"></p></div>
+          <div class="totals">
+            <div class="total-row"><span>Subtotal</span><strong data-bind="subtotal"></strong></div>
+            <div class="total-row"><span data-bind="taxLabel"></span><strong data-bind="tax"></strong></div>
+            <div class="total-row final"><span>Total</span><strong data-bind="total"></strong></div>
+          </div>
+        </section>
+        <footer class="foot"><span>Factura generada localmente.</span><strong data-bind="brandName"></strong></footer>
+      </div>
+    </article>
+  </main>
+</div>
+
+<script>
+  const keys={brand:'generic_invoice_brand_v1',issuer:'generic_invoice_issuer_v1',invoices:'generic_invoice_saved_v1',counter:'generic_invoice_counter_v1'};
+  const ids=['brandName','brandTag','brandColor','accentColor','invoiceNumber','invoiceDate','invoiceDue','taxRate','issuerName','issuerTax','issuerEmail','issuerAddress','clientName','clientTax','clientEmail','clientAddress','paymentInfo','notes'];
+  const $=id=>document.getElementById(id);
+  const money=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
+  const dateFmt=new Intl.DateTimeFormat('es-ES');
+  let items=[]; let logoData='';
+  function today(){return new Date().toISOString().slice(0,10)}
+  function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+  function num(v){const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:0}
+  function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]))}
+  function fmtDate(iso){if(!iso)return '';const d=new Date(iso+'T00:00:00');return Number.isNaN(d.getTime())?iso:dateFmt.format(d)}
+  function nextNumber(){const y=new Date().getFullYear();const c=Number(localStorage.getItem(keys.counter)||'1');return `F-${y}-${String(c).padStart(4,'0')}`}
+  function increment(){const c=Number(localStorage.getItem(keys.counter)||'1');localStorage.setItem(keys.counter,String(c+1))}
+  function defaults(){return{brandName:'Tu empresa',brandTag:'Servicio profesional',brandColor:'#1f2937',accentColor:'#4b5563',invoiceNumber:nextNumber(),invoiceDate:today(),invoiceDue:addDays(15),taxRate:21,issuerName:'',issuerTax:'',issuerEmail:'',issuerAddress:'',clientName:'',clientTax:'',clientEmail:'',clientAddress:'',paymentInfo:'Transferencia bancaria.\nIBAN: ES00 0000 0000 0000 0000 0000',notes:'Factura sujeta al IVA indicado.',items:[{service:'Servicio profesional',notes:'',qty:1,price:0}],logoData:''}}
+  function getForm(){const d={};ids.forEach(id=>d[id]=$(id).value.trim());d.items=items.map(i=>({service:i.service||'',notes:i.notes||'',qty:num(i.qty),price:num(i.price)}));d.logoData=logoData;return d}
+  function setForm(d){ids.forEach(id=>{if($(id))$(id).value=d[id]??''});items=Array.isArray(d.items)&&d.items.length?d.items:[{service:'',notes:'',qty:1,price:0}];logoData=d.logoData||'';renderItems();update()}
+  function renderItems(){const box=$('itemsEditor');box.innerHTML=items.map((it,i)=>`<div class="item" data-index="${i}"><div class="item-top"><div class="field"><label>Servicio</label><input data-item="service" value="${esc(it.service)}"></div><div class="field"><label>Cant.</label><input data-item="qty" type="number" min="0" step="0.01" value="${esc(it.qty)}"></div><div class="field"><label>Importe €</label><input data-item="price" type="number" min="0" step="0.01" value="${esc(it.price)}"></div><button class="remove" type="button">×</button></div><div class="field"><label>Detalle opcional</label><textarea data-item="notes">${esc(it.notes)}</textarea></div></div>`).join('');box.querySelectorAll('[data-item]').forEach(el=>el.addEventListener('input',e=>{const idx=Number(e.target.closest('.item').dataset.index);items[idx][e.target.dataset.item]=e.target.value;update()}));box.querySelectorAll('.remove').forEach(btn=>btn.addEventListener('click',e=>{const idx=Number(e.target.closest('.item').dataset.index);items.splice(idx,1);if(!items.length)items.push({service:'',notes:'',qty:1,price:0});renderItems();update()}))}
+  function bind(name,value){document.querySelectorAll(`[data-bind="${name}"]`).forEach(el=>el.textContent=value||'—')}
+  function calc(d){const subtotal=d.items.reduce((s,i)=>s+num(i.qty)*num(i.price),0);const tax=subtotal*(num(d.taxRate)/100);return{subtotal,tax,total:subtotal+tax}}
+  function update(){const d=getForm();document.documentElement.style.setProperty('--brand',d.brandColor||'#1f2937');document.documentElement.style.setProperty('--accent',d.accentColor||'#4b5563');bind('brandName',d.brandName);bind('brandTag',d.brandTag);bind('invoiceNumber',d.invoiceNumber);bind('invoiceDate',fmtDate(d.invoiceDate));bind('invoiceDue',fmtDate(d.invoiceDue));bind('taxRateLabel',`${num(d.taxRate).toLocaleString('es-ES')}%`);bind('issuerName',d.issuerName);bind('issuerTax',d.issuerTax?`NIF/CIF: ${d.issuerTax}`:'');bind('issuerEmail',d.issuerEmail);bind('issuerAddress',d.issuerAddress);bind('clientName',d.clientName);bind('clientTax',d.clientTax?`NIF/CIF: ${d.clientTax}`:'');bind('clientEmail',d.clientEmail);bind('clientAddress',d.clientAddress);bind('paymentInfo',d.paymentInfo);bind('notes',d.notes);bind('taxLabel',`IVA ${num(d.taxRate).toLocaleString('es-ES')}%`);$('logoBox').innerHTML=logoData?`<img src="${logoData}" alt="Logo">`:'LOGO';$('itemsPreview').innerHTML=d.items.map(i=>{const q=num(i.qty),p=num(i.price),t=q*p;return`<tr><td class="desc"><span class="service">${esc(i.service||'Servicio')}</span>${i.notes?`<span class="detail">${esc(i.notes)}</span>`:''}</td><td class="num">${q.toLocaleString('es-ES')}</td><td class="num">${money.format(p)}</td><td class="num"><strong>${money.format(t)}</strong></td></tr>`}).join('');const c=calc(d);bind('subtotal',money.format(c.subtotal));bind('tax',money.format(c.tax));bind('total',money.format(c.total))}
+  function status(msg){$('status').textContent=msg;clearTimeout(status.t);status.t=setTimeout(()=>$('status').textContent='',3000)}
+  function saved(){try{return JSON.parse(localStorage.getItem(keys.invoices)||'{}')}catch{return{}}}
+  function refreshSaved(){const inv=saved();$('savedInvoices').innerHTML='<option value="">Selecciona factura</option>'+Object.values(inv).sort((a,b)=>String(b.invoiceDate).localeCompare(String(a.invoiceDate))).map(x=>`<option value="${esc(x.invoiceNumber)}">${esc(x.invoiceNumber)} · ${esc(x.clientName||'Sin cliente')} · ${esc(x.invoiceDate||'')}</option>`).join('')}
+  function init(){let d=defaults();const b=JSON.parse(localStorage.getItem(keys.brand)||'null');const is=JSON.parse(localStorage.getItem(keys.issuer)||'null');if(b)Object.assign(d,b);if(is)Object.assign(d,is);setForm(d);refreshSaved();ids.forEach(id=>$(id).addEventListener('input',update));$('logoUpload').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{logoData=reader.result;update()};reader.readAsDataURL(file)});$('saveBrand').addEventListener('click',()=>{const d=getForm();localStorage.setItem(keys.brand,JSON.stringify({brandName:d.brandName,brandTag:d.brandTag,brandColor:d.brandColor,accentColor:d.accentColor,logoData:d.logoData}));status('Marca guardada en este navegador.')});$('saveIssuer').addEventListener('click',()=>{const d=getForm();localStorage.setItem(keys.issuer,JSON.stringify({issuerName:d.issuerName,issuerTax:d.issuerTax,issuerEmail:d.issuerEmail,issuerAddress:d.issuerAddress,paymentInfo:d.paymentInfo,notes:d.notes,taxRate:d.taxRate}));status('Emisor guardado.')});$('addItem').addEventListener('click',()=>{items.push({service:'',notes:'',qty:1,price:0});renderItems();update()});$('printBtn').addEventListener('click',()=>window.print());$('saveInvoice').addEventListener('click',()=>{const d=getForm();const inv=saved();inv[d.invoiceNumber]=d;localStorage.setItem(keys.invoices,JSON.stringify(inv));if(d.invoiceNumber===nextNumber())increment();refreshSaved();status('Factura guardada localmente.')});$('loadInvoice').addEventListener('click',()=>{const id=$('savedInvoices').value;if(!id)return status('Selecciona una factura.');const inv=saved()[id];if(inv)setForm(inv)});$('newInvoice').addEventListener('click',()=>{let d=defaults();const b=JSON.parse(localStorage.getItem(keys.brand)||'null');const is=JSON.parse(localStorage.getItem(keys.issuer)||'null');if(b)Object.assign(d,b);if(is)Object.assign(d,is);d.invoiceNumber=nextNumber();d.invoiceDate=today();d.invoiceDue=addDays(15);d.clientName=d.clientTax=d.clientEmail=d.clientAddress='';d.items=[{service:'Servicio profesional',notes:'',qty:1,price:0}];setForm(d);status('Nueva factura preparada.')});$('clearForm').addEventListener('click',()=>{setForm(defaults());status('Formulario limpiado.')})}
+  init();
+</script>
+</body>
+</html>
